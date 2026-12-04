@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 300px; margin: 0; font: 13px/1.45 system-ui, sans-serif; color: #1f2430; background: #fff; }
+  @media (prefers-color-scheme: dark) { body { background: #1f2228; color: #e6e8ec; } .muted { color: #9aa1ad !important; } code { background: #2a2e36 !important; } }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid rgba(127,127,127,.25); }
+  header img { width: 22px; height: 22px; }
+  header b { font-size: 15px; }
+  section { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .status { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; flex: none; }
+  .dot.up { background: #16a34a; } .dot.down { background: #dc2626; }
+  label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  button { height: 30px; border: 0; border-radius: 7px; background: #4f46e5; color: #fff; font: inherit; cursor: pointer; }
+  button:hover { filter: brightness(1.08); }
+  .muted { color: #6b7280; font-size: 12px; margin: 0; }
+  code { background: #f1f2f5; padding: 1px 4px; border-radius: 4px; }
+  .err { color: #dc2626; margin: 0; }
+  details summary { cursor: pointer; color: #6b7280; font-size: 12px; }
+  input[type=number] { width: 80px; }
+</style>
+</head>
+<body>
+<header><img src="icons/folio.svg" alt=""><b>Folio</b></header>
+<section>
+  <p class="err" id="err" hidden></p>
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Checking…</span></div>
+  <p class="muted" id="howto" hidden>Start Folio: run <code>folio serve</code> in a terminal, or open any PDF with the Folio app. The installer sets it to start automatically at login.</p>
+  <label><input type="checkbox" id="enabled"> Open PDFs in Folio</label>
+  <button id="openHome">Open Folio</button>
+  <details>
+    <summary>Advanced</summary>
+    <p><label>Port <input type="number" id="port" min="1024" max="65535"></label></p>
+  </details>
+</section>
+<script src="popup.js"></script>
+</body>
+</html>

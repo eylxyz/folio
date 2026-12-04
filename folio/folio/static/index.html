@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Folio — PDF editor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="home">
+<div class="home-wrap">
+  <div class="home-head">
+    <img src="/static/icon.svg" alt="">
+    <div><h1>Folio</h1><p>Your local PDF editor — edit, annotate, sign, fill forms and OCR. Nothing leaves this computer.</p></div>
+  </div>
+  <div class="notice" id="missing" hidden>That document is no longer open (Folio was restarted). Open it again below.</div>
+
+  <label class="drop" id="drop">
+    <strong>Drop a PDF here</strong>
+    <span class="muted">or</span>
+    <span class="btn primary">Choose a file…</span>
+    <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+  </label>
+
+  <div class="card">
+    <h2>Open a file by path</h2>
+    <form class="row" id="pathForm">
+      <input id="pathInput" placeholder="/Users/me/Documents/contract.pdf  or  C:\Users\me\Documents\contract.pdf" autocomplete="off">
+      <button class="btn">Open</button>
+    </form>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">Files opened by path can be saved straight back with <kbd>Ctrl</kbd>+<kbd>S</kbd> (a backup of the original is kept in <code>~/.folio/backups</code>).</p>
+  </div>
+
+  <div class="card" id="recentCard" hidden>
+    <h2>Recent files</h2>
+    <ul class="recent" id="recent"></ul>
+  </div>
+
+  <div class="card">
+    <h2>Status</h2>
+    <div class="status-grid" id="status"><span>Server</span><span>…</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Firefox integration</h2>
+    <p style="margin:0" class="muted">With the Folio Firefox extension installed, every PDF you open in Firefox — links, downloads and local files —
+      opens here automatically. Toggle it any time from the Folio button in the toolbar. See the README for install steps.</p>
+  </div>
+</div>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+if (new URLSearchParams(location.search).has('missing')) $('#missing').hidden = false;
+
+async function upload(file) {
+  const r = await fetch(`/api/upload?name=${encodeURIComponent(file.name)}`, {
+    method: 'POST', headers: { 'X-Folio': '1', 'Content-Type': 'application/pdf' }, body: file });
+  const data = await r.json();
+  if (!r.ok) return alert(data.error || 'Upload failed');
+  location.href = data.url;
+}
+$('#file').onchange = (e) => e.target.files[0] && upload(e.target.files[0]);
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
+drop.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) upload(f); });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) upload(f); });
+
+$('#pathForm').onsubmit = async (e) => {
+  e.preventDefault();
+  let path = $('#pathInput').value.trim().replace(/^["']|["']$/g, '');
+  if (!path) return;
+  const r = await fetch('/api/open-path', { method: 'POST', headers: { 'X-Folio': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+  const data = await r.json();
+  if (!r.ok) return alert(data.error);
+  location.href = data.url;
+};
+
+fetch('/api/recent').then((r) => r.json()).then(({ recent }) => {
+  if (!recent.length) return;
+  $('#recentCard').hidden = false;
+  $('#recent').innerHTML = recent.map((i) =>
+    `<li><a href="/open?path=${encodeURIComponent(i.path)}"><span>${esc(i.name)}</span><span class="path" title="${esc(i.path)}">&lrm;${esc(i.path)}&lrm;</span></a></li>`).join('');
+});
+
+fetch('/api/health').then((r) => r.json()).then((h) => {
+  const o = h.ocr;
+  $('#status').innerHTML = `
+    <span>Server</span><span class="ok">Running — Folio ${esc(h.version)} on ${esc(location.host)}</span>
+    <span>OCR engine</span><span class="${o.available ? 'ok' : 'bad'}">${o.available ? esc(o.version || 'Tesseract') : 'Tesseract not found — OCR disabled (see README)'}</span>
+    ${o.available ? `<span>OCR languages</span><span>${esc(o.languages.join(', ') || 'none')}</span>` : ''}`;
+});
+</script>
+</body>
+</html>

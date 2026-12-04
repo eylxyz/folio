@@ -1,0 +1,29 @@
+{
+  "manifest_version": 2,
+  "name": "Folio PDF Editor",
+  "version": "1.0.0",
+  "description": "Opens every PDF you view in Firefox in Folio, your local PDF editor (edit, annotate, sign, OCR).",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "folio-pdf-editor@folio.local",
+      "strict_min_version": "115.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "icons": { "48": "icons/folio.svg", "96": "icons/folio.svg" },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "webNavigation",
+    "tabs",
+    "storage",
+    "contextMenus",
+    "<all_urls>"
+  ],
+  "background": { "scripts": ["background.js"] },
+  "browser_action": {
+    "default_title": "Folio",
+    "default_icon": "icons/folio.svg",
+    "default_popup": "popup.html"
+  }
+}

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Folio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="editor tool-select">
+<header class="topbar">
+  <a class="brand" href="/" title="Folio home"><img src="/static/icon.svg" alt=""><span>Folio</span></a>
+  <div class="docname" id="docName" title=""></div>
+  <span class="dirty" id="dirty" hidden title="Unsaved changes">●</span>
+  <div class="spacer"></div>
+  <div class="group">
+    <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" data-icon="undo"></button>
+    <button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" data-icon="redo"></button>
+  </div>
+  <div class="group">
+    <button class="icon-btn" id="zoomOut" title="Zoom out (Ctrl+-)" data-icon="minus"></button>
+    <button class="zoom-label" id="zoomLabel" title="Fit width (Ctrl+0)">100%</button>
+    <button class="icon-btn" id="zoomIn" title="Zoom in (Ctrl+=)" data-icon="plus"></button>
+  </div>
+  <div class="pageind"><input id="pageInput" value="1" aria-label="Page"> / <span id="pageCount">1</span></div>
+  <div class="searchbox">
+    <span data-icon="search"></span>
+    <input id="searchInput" placeholder="Search" aria-label="Search text">
+    <span id="searchCount"></span>
+    <button class="icon-btn small" id="searchPrev" title="Previous (Shift+Enter)" data-icon="up"></button>
+    <button class="icon-btn small" id="searchNext" title="Next (Enter)" data-icon="down"></button>
+  </div>
+  <button class="btn" id="ocrBtn" title="Recognise text in scanned pages"><span data-icon="scan"></span>OCR</button>
+  <div class="menu-wrap">
+    <button class="btn" id="exportBtn"><span data-icon="download"></span>Download</button>
+    <div class="menu" id="exportMenu" hidden>
+      <button data-act="download">PDF</button>
+      <button data-act="flatten">PDF, annotations flattened</button>
+      <button data-act="text">Text (.txt)</button>
+      <button data-act="extract">Selected pages only</button>
+      <hr>
+      <button data-act="firefox">Open in Firefox's viewer</button>
+    </div>
+  </div>
+  <button class="btn primary" id="saveBtn" title="Save (Ctrl+S)"><span data-icon="save"></span><span id="saveLabel">Save</span></button>
+</header>
+
+<div class="toolrow">
+  <div class="tools" id="tools"></div>
+  <div class="props" id="props"></div>
+</div>
+
+<main>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-actions">
+      <button class="icon-btn" data-page-act="rotl" title="Rotate left" data-icon="rotl"></button>
+      <button class="icon-btn" data-page-act="rotr" title="Rotate right" data-icon="rotr"></button>
+      <button class="icon-btn" data-page-act="dup" title="Duplicate" data-icon="copy"></button>
+      <button class="icon-btn" data-page-act="blank" title="Insert blank page after" data-icon="filePlus"></button>
+      <button class="icon-btn" data-page-act="merge" title="Insert pages from another PDF…" data-icon="merge"></button>
+      <button class="icon-btn" data-page-act="del" title="Delete page(s)" data-icon="trash"></button>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="sidebar-hint">Drag to reorder · Ctrl/Shift-click to select · Drop a PDF here to insert it</div>
+  </aside>
+  <section class="viewer" id="viewer">
+    <div class="banner" id="banner" hidden>
+      <span>This PDF has no text layer — it looks scanned.</span>
+      <button class="btn primary small" id="bannerOcr">Run OCR</button>
+      <button class="icon-btn small" id="bannerClose" data-icon="x" title="Dismiss"></button>
+    </div>
+    <div class="pages" id="pages"></div>
+  </section>
+</main>
+
+<dialog id="ocrDialog">
+  <form method="dialog" class="dlg">
+    <h2>Recognise text (OCR)</h2>
+    <p class="muted">Adds an invisible, searchable text layer on top of scanned pages. The page looks exactly the same.</p>
+    <label class="field"><span>Languages</span><div id="ocrLangs" class="langs"></div></label>
+    <label class="field"><span>Pages</span>
+      <select id="ocrPages">
+        <option value="all">All pages</option>
+        <option value="current">Current page</option>
+        <option value="selected">Pages selected in sidebar</option>
+      </select>
+    </label>
+    <label class="field"><span>Quality</span>
+      <select id="ocrDpi">
+        <option value="200">Fast (200 dpi)</option>
+        <option value="300" selected>Standard (300 dpi)</option>
+        <option value="400">Small print (400 dpi)</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="ocrSkip" checked> Skip pages that already have text</label>
+    <label class="check"><input type="checkbox" id="ocrRotate" checked> Auto-rotate sideways or upside-down pages</label>
+    <div class="progress" id="ocrProgress" hidden><div></div><span></span></div>
+    <div class="dlg-actions">
+      <button value="cancel" class="btn" id="ocrCancel">Close</button>
+      <button class="btn primary" id="ocrStart" value="default">Start OCR</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="sigDialog">
+  <form method="dialog" class="dlg">
+    <h2>Your signature</h2>
+    <p class="muted">Draw with your mouse, trackpad or pen. Then drag a box on the page to place it.</p>
+    <canvas id="sigPad" width="1000" height="320"></canvas>
+    <div class="sig-row">
+      <div class="swatches" id="sigColors"></div>
+      <button type="button" class="btn small" id="sigClear">Clear</button>
+    </div>
+    <div class="dlg-actions">
+      <button value="cancel" class="btn">Cancel</button>
+      <button class="btn primary" id="sigUse" value="default">Use signature</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="textDialog">
+  <form method="dialog" class="dlg">
+    <h2 id="textDialogTitle">Recognised text</h2>
+    <textarea id="textDialogBody" rows="10"></textarea>
+    <div class="dlg-actions">
+      <button value="cancel" class="btn">Close</button>
+      <button type="button" class="btn primary" id="textCopy">Copy</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pwDialog">
+  <form method="dialog" class="dlg" id="pwForm">
+    <h2>Password required</h2>
+    <p class="muted">This PDF is encrypted. Enter its password to open it.</p>
+    <input type="password" id="pwInput" autocomplete="off">
+    <p class="error" id="pwError"></p>
+    <div class="dlg-actions"><button class="btn primary" value="default">Unlock</button></div>
+  </form>
+</dialog>
+
+<div class="annot-menu" id="annotMenu" hidden>
+  <button class="icon-btn small" data-annot-act="edit" title="Edit text" data-icon="text"></button>
+  <span class="swatches mini" id="annotColors"></span>
+  <button class="icon-btn small" data-annot-act="delete" title="Delete (Del)" data-icon="trash"></button>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="busy" id="busy" hidden></div>
+<input type="file" id="imageInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+<input type="file" id="mergeInput" accept="application/pdf,.pdf" multiple hidden>
+<script src="/static/icons.js"></script>
+<script src="/static/editor.js"></script>
+</body>
+</html>
